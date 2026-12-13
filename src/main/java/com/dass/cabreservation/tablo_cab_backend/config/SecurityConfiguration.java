@@ -64,7 +64,9 @@ public class SecurityConfiguration {
         config.setAllowCredentials(true);
         config.setAllowedOrigins(Arrays.asList(
             "http://localhost:5173", // Local Customer Frontend
-            "http://localhost:5174"  // Local Admin/Dispatcher Frontend
+            "http://localhost:5174",  // Local Admin/Dispatcher Frontend
+            "https://tablo-cabs-admin.netlify.app",    // ✅ Add your live admin Netlify URL
+            "https://tablo-cabs-booking.netlify.app"  // ✅ Add your live customer Netlify URL
         ));
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
