@@ -3,6 +3,8 @@ package com.dass.cabreservation.tablo_cab_backend.controller;
 import com.dass.cabreservation.tablo_cab_backend.exception.ResourceNotFoundException;
 import com.dass.cabreservation.tablo_cab_backend.model.*;
 import com.dass.cabreservation.tablo_cab_backend.repository.*;
+import com.dass.cabreservation.tablo_cab_backend.service.EmailService;
+
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -17,12 +19,20 @@ import java.util.List;
 @RequestMapping("/api/rides")
 public class RideController {
 
-    @Autowired private RideBookingRepository rideRepository;
-    @Autowired private VehicleServiceRepository vehicleServiceRepository;
-    @Autowired private CustomerRepository customerRepository;
-    @Autowired private CompanyRepository companyRepository;
-    @Autowired private SimpMessagingTemplate messagingTemplate;
-    @Autowired private UserRepository userRepository;
+    @Autowired
+    private RideBookingRepository rideRepository;
+    @Autowired
+    private VehicleServiceRepository vehicleServiceRepository;
+    @Autowired
+    private CustomerRepository customerRepository;
+    @Autowired
+    private CompanyRepository companyRepository;
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private EmailService emailService;
 
     @Data
     public static class BookingRequest {
@@ -53,19 +63,18 @@ public class RideController {
     public RideBooking createBooking(@RequestBody BookingRequest request) {
         Company company = companyRepository.findById(request.getCompanyId())
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
-        
+
         VehicleService service = vehicleServiceRepository.findById(request.getVehicleServiceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vehicle service not found"));
 
         // Find or create customer
-        Customer customer = customerRepository.findByEmail(request.getCustomerEmail())
-                .orElseGet(() -> {
-                    Customer c = new Customer();
-                    c.setEmail(request.getCustomerEmail());
-                    c.setName(request.getCustomerName());
-                    c.setPhone(request.getCustomerPhone());
-                    return customerRepository.save(c);
-                });
+        Customer customer = customerRepository.findByEmail(request.getCustomerEmail()).orElseGet(() -> {
+            Customer c = new Customer();
+            c.setEmail(request.getCustomerEmail());
+            c.setName(request.getCustomerName());
+            c.setPhone(request.getCustomerPhone());
+            return customerRepository.save(c);
+        });
 
         // Calculate dynamic fare: Base Fare + (Distance * PricePerKm)
         double calculatedFare = service.getBaseFare() + (request.getEstimatedDistanceKm() * service.getPricePerKm());
@@ -117,11 +126,11 @@ public class RideController {
     // 3. PUBLIC: Track ride status by ID (For customer confirmation page)
     @GetMapping("/{id}")
     public RideBooking getRideById(@PathVariable Long id) {
-        return rideRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Ride not found"));
+        return rideRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Ride not found"));
     }
 
-    // 4. ADMIN/DRIVER: Update ride status (Assign driver, accept ride, complete trip)
+    // 4. ADMIN/DRIVER: Update ride status (Assign driver, accept ride, complete
+    // trip)
     @PatchMapping("/{id}/status")
     public RideBooking updateRideStatus(@PathVariable Long id, @RequestBody StatusUpdateRequest request) {
         RideBooking ride = rideRepository.findById(id)
@@ -133,7 +142,13 @@ public class RideController {
 
         RideBooking updated = rideRepository.save(ride);
 
-        // Broadcast update
+        // ✅ Fire email notifications based on status
+        if (updated.getStatus() == RideStatus.CONFIRMED) {
+            emailService.sendRideConfirmedNotification(updated);
+        } else if (updated.getStatus() == RideStatus.CANCELLED) {
+            emailService.sendRideCancelledNotification(updated);
+        }
+
         messagingTemplate.convertAndSend("/topic/company/" + ride.getCompany().getId() + "/rides", updated);
 
         return updated;
@@ -142,10 +157,13 @@ public class RideController {
     @GetMapping("/api/public/companies/by-slug/{slug}")
     public Company getCompanyBySlug(@PathVariable String slug) {
         return companyRepository.findBySlugAndActiveTrue(slug)
-            .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
     }
 
-    @Data public static class AssignDriverRequest { private String assignedDriverName; }
+    @Data
+    public static class AssignDriverRequest {
+        private String assignedDriverName;
+    }
 
     @PatchMapping("/{id}/driver")
     public RideBooking assignDriver(@PathVariable Long id, @RequestBody AssignDriverRequest request) {
@@ -160,21 +178,22 @@ public class RideController {
         if (auth == null || !auth.isAuthenticated()) {
             throw new RuntimeException("No authenticated user found");
         }
-        
+
         Object principal = auth.getPrincipal();
-        
+
         // If Spring Security stored the User entity directly
         if (principal instanceof User) {
             return (User) principal;
         }
-        
-        // If Spring Security stored the username/email as a String, look it up from the database
+
+        // If Spring Security stored the username/email as a String, look it up from the
+        // database
         if (principal instanceof String) {
             String email = (String) principal;
             return userRepository.findByEmail(email)
                     .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + email));
         }
-        
+
         // Fallback for UserDetails object
         if (principal instanceof org.springframework.security.core.userdetails.UserDetails) {
             String email = ((org.springframework.security.core.userdetails.UserDetails) principal).getUsername();
