@@ -38,6 +38,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/api/rides").permitAll() // Customers must be able to book rides
                 .requestMatchers(HttpMethod.GET, "/api/rides/*").permitAll()  // Customers must be able to track their ride status
                 .requestMatchers(HttpMethod.GET, "/api/rides/company/all").permitAll()
+                .requestMatchers(HttpMethod.PATCH, "/api/rides/*/driver").permitAll()
+                .requestMatchers(HttpMethod.PATCH, "/api/rides/*/status").permitAll()
 
                 // --- COMPANY ADMIN & DRIVER ENDPOINTS ---
                 .requestMatchers("/api/rides/company/**").hasAnyRole("COMPANY_ADMIN", "DRIVER", "SUPER_ADMIN")
