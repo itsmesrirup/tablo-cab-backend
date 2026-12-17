@@ -48,6 +48,23 @@ public class DriverController {
         return driverRepository.save(driver);
     }
 
+    @PutMapping("/{id}")
+    public Driver updateDriver(@PathVariable Long id, @RequestBody CreateDriverRequest request) {
+        Driver driver = driverRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Driver not found with id: " + id));
+
+        driver.setName(request.getName());
+        driver.setPhoneNumber(request.getPhoneNumber());
+
+        if (request.getCompanyId() != null) {
+            Company company = companyRepository.findById(request.getCompanyId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Company not found"));
+            driver.setCompany(company);
+        }
+
+        return driverRepository.save(driver);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteDriver(@PathVariable Long id) {
         Driver driver = driverRepository.findById(id)
