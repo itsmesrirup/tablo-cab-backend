@@ -33,7 +33,7 @@ public class SecurityConfiguration {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
                 // --- PUBLIC ENDPOINTS (Passengers booking rides) ---
-                .requestMatchers("/actuator/health", "/api/auth/**", "/api/public/**", "/api/drivers/**", "/ws/**").permitAll()
+                .requestMatchers("/actuator/health", "/api/auth/**", "/api/public/**", "/api/drivers/**", "/api/public/companies/**", "/api/admin/destinations/**", "/ws/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/services/company/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/rides").permitAll() // Customers must be able to book rides
                 .requestMatchers(HttpMethod.GET, "/api/rides/*").permitAll()  // Customers must be able to track their ride status

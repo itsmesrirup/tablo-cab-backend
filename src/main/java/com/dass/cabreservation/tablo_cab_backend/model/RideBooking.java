@@ -57,4 +57,9 @@ public class RideBooking {
 
     public String getAssignedDriverName() { return assignedDriverName; }
     public void setAssignedDriverName(String assignedDriverName) { this.assignedDriverName = assignedDriverName; }
+
+    @Transient // Prevents Hibernate from trying to create a column for it in the database
+    public String getCompanySlug() {
+        return company != null ? company.getSlug() : null;
+    }
 }

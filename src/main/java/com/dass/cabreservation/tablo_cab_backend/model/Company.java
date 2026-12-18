@@ -40,4 +40,11 @@ public class Company {
 
     @Column(name = "show_pricing", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
     private boolean showPricing = true;
+
+    public String getSlug() {
+        return slug;
+    }
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
 }
