@@ -56,6 +56,22 @@ public class PopularDestinationController {
         return destinationRepository.save(destination);
     }
 
+    // ADMIN: Update an existing destination shortcut
+    @PutMapping("/admin/destinations/{id}")
+    public PopularDestination updateDestination(@PathVariable Long id, @RequestBody CreateDestinationRequest request) {
+        PopularDestination destination = destinationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Destination not found with id: " + id));
+
+        destination.setName(request.getName());
+        destination.setAddress(request.getAddress());
+        if (request.getLat() != null) destination.setLat(request.getLat());
+        if (request.getLon() != null) destination.setLon(request.getLon());
+        if (request.getIconEmoji() != null) destination.setIconEmoji(request.getIconEmoji());
+        if (request.getImageUrl() != null) destination.setImageUrl(request.getImageUrl());
+
+        return destinationRepository.save(destination);
+    }
+
     @DeleteMapping("/admin/destinations/{id}")
     public ResponseEntity<Void> deleteDestination(@PathVariable Long id) {
         destinationRepository.deleteById(id);
